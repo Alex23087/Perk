@@ -33,8 +33,11 @@ let run_and_capture cmd =
   Sys.remove tmp;
   result
 
+(** Use the C compiler to obtain the byte sizes of the numerical types *)
 let gather_numerical_lengths () : unit =
-  let res = run_and_capture "echo | gcc -dM -E - | grep SIZEOF" in
+  let res =
+    run_and_capture ("echo | " ^ !Utils.c_compiler ^ " -dM -E - | grep SIZEOF")
+  in
   res |> String.split_on_char '\n'
   |> List.filter (fun line -> String.trim line <> "")
   |> List.iter (fun line ->
@@ -91,25 +94,32 @@ let ast_of_filename filename =
 let singletonamble () =
   if !Utils.static_compilation then ""
   else
-    "#include <gc/gc.h>\n#include <string.h>\n#include <stdbool.h>\n"
-    ^ "#ifndef LAMBDUMMY_PERK\n#define LAMBDUMMY_PERK\n"
-    ^ "typedef struct _lambdummy_type {\n\
-      \    void *env;\n\
-      \    void *func;\n\
-       } __lambdummy_type;\n\
-       static __lambdummy_type *__lambdummy;\n\n\
-      \ __lambdummy_type *alloclabmd(int size, void *labmda, void *env)\n\
-       {\n\
-      \    __lambdummy_type *ptr = GC_malloc(sizeof(__lambdummy_type));\n\
-      \    ptr->env = GC_malloc(size);\n\
-      \    memcpy(ptr->env, env, size);\n\
-      \    ptr->func = labmda;\n\
-      \    return ptr;\n\
-       }" ^ "\n\n"
-    ^ "#define CALL_LAMBDA0(l, t) (__lambdummy = (__lambdummy_type *)l, \
-       ((t)(__lambdummy->func))())\n\
-       #define CALL_LAMBDA(l, t, ...) (__lambdummy = (__lambdummy_type \
-       *)l,       ((t)(__lambdummy->func))(__VA_ARGS__))" ^ "\n\n" ^ "#endif\n"
+    {|
+      #include <gc/gc.h>
+      #include <string.h>
+      #include <stdbool.h>
+      #ifndef LAMBDUMMY_PERK
+      #define LAMBDUMMY_PERK
+      typedef struct _lambdummy_type {
+          void *env;
+          void *func;
+      } __lambdummy_type;
+      static __lambdummy_type *__lambdummy;
+
+      __lambdummy_type *alloclabmd(int size, void *labmda, void *env)
+      {
+          __lambdummy_type *ptr = GC_malloc(sizeof(__lambdummy_type));
+          ptr->env = GC_malloc(size);
+          memcpy(ptr->env, env, size);
+          ptr->func = labmda;
+          return ptr;
+      }
+
+      #define CALL_LAMBDA0(l, t) (__lambdummy = (__lambdummy_type *)l, ((t)(__lambdummy->func))())
+      #define CALL_LAMBDA(l, t, ...) (__lambdummy = (__lambdummy_type *)l,       ((t)(__lambdummy->func))(__VA_ARGS__))
+
+      #endif
+    |}
 
 let error_out json_format error_class start_line start_col end_line end_col msg
     file code exn record_stack_trace =
@@ -133,13 +143,13 @@ let error_out json_format error_class start_line start_col end_line end_col msg
       (snd error_class) start_line start_col msg end_line end_col file;
   exit 1
 
+(** Compilation entry point *)
 let rec compile_program ?(dir : string option) ?(dry_run = false)
     ?(json_format = false) (static_compilation : bool) (verbose : bool)
     (record_stack_trace : bool) (retain_tmp_files : bool) (input_file : string)
     (output_dir : string option) (c_compiler : string) (c_flags : string) =
   (* let out_ast_file = Filename.chop_suffix input_file ".perk" ^ ".ast" in *)
   if record_stack_trace then Printexc.record_backtrace true;
-  gather_numerical_lengths ();
 
   Utils.static_compilation := static_compilation;
   Utils.verbose := verbose;
@@ -150,22 +160,23 @@ let rec compile_program ?(dir : string option) ?(dry_run = false)
   Utils.target_dir_name :=
     if Option.is_some output_dir then Option.get output_dir else "";
 
+  gather_numerical_lengths ();
+
   try
     let _ast, (compiled_preamble, compiled_body) =
       process_file ?dir input_file true
     in
     if not dry_run then (
       let out_file_c =
-        (* if Option.is_some output_file then Option.get output_file else *)
         Filename.concat !Utils.target_dir_name
           (Filename.chop_suffix input_file ".perk" ^ ".c")
       in
 
       let out_file_h =
-        (* if Option.is_some output_file then Option.get output_file else *)
         Filename.concat !Utils.target_dir_name
           (Filename.chop_suffix input_file ".perk" ^ ".h")
       in
+
       let lambdummy_h =
         Filename.concat !Utils.target_dir_name
           (Filename.concat (Filename.dirname input_file) "perklang.h")

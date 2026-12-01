@@ -78,11 +78,13 @@ let perkc_cmd check_only json_format static_compilation verbose
   in
   Perk.Utils.include_paths :=
     !Perk.Utils.include_paths @ normalized_include_paths;
+  (* Transform the include paths into options for the C compiler *)
   let include_flag_string =
     normalized_include_paths
     |> List.map (Printf.sprintf "-I%s ")
     |> String.concat " "
   in
+  (* Concatenate the include paths to the explicitly provided C flags *)
   let combined_c_flags =
     String.concat " "
       (List.filter (fun s -> s <> "") [ c_flags; include_flag_string ])
@@ -93,9 +95,10 @@ let perkc_cmd check_only json_format static_compilation verbose
       (if static_compilation then "static" else "hosted");
     Perk.Utils.verbose := true);
 
-  if check_only then (
-    if verbose then Printf.printf "Running syntax and type check only\n")
-  else if verbose then Printf.printf "Compiling to C\n";
+  if verbose then
+    if check_only then Printf.printf "Running syntax and type check only\n"
+    else Printf.printf "Compiling to C\n";
+
   compile_program ?dir ?dry_run:(Some check_only)
     ?json_format:(Some json_format) static_compilation verbose
     record_stack_trace retain_tmp_files input_file output_dir c_compiler
