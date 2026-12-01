@@ -1,7 +1,8 @@
 (** Parses a [ctags]-generated [tags] file. *)
 
-open Ctype_ast
-open C_errors
+open CTypes
+open CTypes.Ctype_ast
+open CTypes.C_errors
 open Ast
 
 (** The result of parsing a [tags] file.*)

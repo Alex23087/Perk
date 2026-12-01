@@ -1,0 +1,11 @@
+(library
+ (name CTypes)
+ (public_name perk.ctypes)
+ (libraries sedlex menhirLib fpath)
+ (preprocess
+  (pps ppx_deriving.show ppx_deriving.eq ppx_deriving.enum sedlex.ppx)))
+
+(menhir
+ (modules c_parser)
+ (explain true)
+ (flags --dump))
