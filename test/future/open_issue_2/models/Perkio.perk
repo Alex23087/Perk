@@ -1,0 +1,6 @@
+open "../archetypes/Drawable.perk"
+
+model Perkio: Drawable{
+    let position : (float * float) = (0., 0.),
+    let rotation : float = 0.
+}

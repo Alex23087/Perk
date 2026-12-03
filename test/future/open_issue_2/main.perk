@@ -1,0 +1,8 @@
+open "lib/math.perk"
+open "lib/SDL.perk"
+open "archetypes/Drawable.perk"
+open "models/Perkio.perk"
+
+fun main (): int {
+    return 0;
+}

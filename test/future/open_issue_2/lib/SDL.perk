@@ -1,0 +1,5 @@
+open "math.perk"
+
+fun test (rect: Rect) : void {
+    return
+}

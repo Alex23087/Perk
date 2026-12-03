@@ -1,0 +1,4 @@
+archetype Drawable {
+    position : (float * float),
+    rotation : float
+}

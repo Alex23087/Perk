@@ -6,21 +6,44 @@ open Typecheck
 open File_info
 
 let opens_hashmap : (string, unit) Hashtbl.t = Hashtbl.create 16
-let opens_stack : string list ref = ref []
+let opens_stack : string list list ref = ref [ [] ]
 
 let add_import (import : string) : bool =
   let import = Fpath.to_string (Fpath.normalize (Fpath.v import)) in
-  (* if Hashtbl.mem opens_hashmap import then false *)
-  if List.mem import !opens_stack then false
-  else (
+  if Hashtbl.mem opens_hashmap import then false
+  (* if List.exists (List.mem import) !opens_stack then (
     if !Utils.verbose then (
-      Utils.say_here (Printf.sprintf "Adding import to hashmap: %s" import);
+      Utils.say_here
+        (Printf.sprintf "Skipping import: %s due to it already being present"
+           import);
       Utils.say_here "Open hashmap entries:";
       Hashtbl.iter
         (fun key _ -> Printf.sprintf "%s" key |> Utils.say_here)
-        opens_hashmap);
+        opens_hashmap;
+      Utils.say_here "Open list entries:";
+      List.iter
+        (fun key ->
+          Printf.sprintf "[%s]" (String.concat "," key) |> Utils.say_here)
+        !opens_stack);
+    false) *)
+    else (
     Hashtbl.add opens_hashmap import ();
+    opens_stack := (import :: List.hd !opens_stack) :: List.tl !opens_stack;
+    if !Utils.verbose then (
+      Utils.say_here (Printf.sprintf "Added import to hashmap: %s" import);
+      Utils.say_here "Open hashmap entries:";
+      Hashtbl.iter
+        (fun key _ -> Printf.sprintf "%s" key |> Utils.say_here)
+        opens_hashmap;
+      Utils.say_here "Open list entries:";
+      List.iter
+        (fun key ->
+          Printf.sprintf "[%s]" (String.concat "," key) |> Utils.say_here)
+        !opens_stack);
     true)
+
+let push_opens () = opens_stack := [] :: !opens_stack
+let pop_opens () = opens_stack := List.tl !opens_stack
 
 let run_and_capture cmd =
   let tmp = Filename.temp_file "ocaml_cmd" ".txt" in
@@ -347,6 +370,8 @@ and process_file ?(dir : string option) (filename : string) (is_main : bool) :
   Utils.say_here
     (Printf.sprintf "Processing file: %s (canonical: %s)\n" filename
        filename_canonical);
+
+  push_opens ();
   add_import filename_canonical |> ignore;
 
   let old_fnm = !Utils.fnm in
@@ -354,8 +379,10 @@ and process_file ?(dir : string option) (filename : string) (is_main : bool) :
   let ast = ast_of_filename filename in
   Var_symbol_table.push_symbol_table ();
   process_C_imports ast;
+
   let ast = opens_to_imports dirname ast in
   let ast = remove_opens ast in
+  pop_opens ();
   let ast = typecheck_program ast in
   let ast = add_polydefs ast in
   (* check_polydefs_pass ast; *)
@@ -421,7 +448,6 @@ and process_opens (dir : string) (ast : topleveldef_a list) :
           raise_compilation_error node
             (Printf.sprintf "File %s does not exist" open_filename)
             File_not_found;
-        opens_stack := open_filename :: !opens_stack;
         let fi = save_file_info () in
 
         (* Store symbol table: the inner library shouldn't have access to the current symbol table,
@@ -459,7 +485,6 @@ and process_opens (dir : string) (ast : topleveldef_a list) :
         Var_symbol_table.var_symbol_table := !symtable;
 
         restore_file_info fi;
-        opens_stack := List.tl !opens_stack;
 
         (* TODO makeshift implementation, does not work for nested opens *)
         let out_file_c =
@@ -483,7 +508,7 @@ and process_opens (dir : string) (ast : topleveldef_a list) :
         output_string oc compiled_preamble;
         close_out oc;
         [ (i, node) ] @ process_opens dir rest)
-      else failwith "Circular import detected!"
+      else process_opens dir rest
       (* process_opens dir rest *)
   | _ :: rest -> process_opens dir rest
   | [] -> []
