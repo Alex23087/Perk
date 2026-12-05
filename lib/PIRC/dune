@@ -1,0 +1,6 @@
+(library
+ (name Pirc)
+ (public_name perk.pirc)
+ (libraries sedlex menhirLib fpath perk.ast)
+ (preprocess
+  (pps ppx_deriving.show ppx_deriving.eq ppx_deriving.enum sedlex.ppx)))

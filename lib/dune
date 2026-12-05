@@ -7,7 +7,7 @@
 (library
  (name Perk)
  (public_name perk)
- (libraries sedlex menhirLib fpath perk.ctypes perk.ast)
+ (libraries sedlex menhirLib fpath perk.ctypes perk.ast perk.pirc)
  (preprocess
   (pps ppx_deriving.show ppx_deriving.eq ppx_deriving.enum sedlex.ppx)))
 

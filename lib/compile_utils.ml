@@ -4,6 +4,9 @@ open Errors (*EWWOWS*)
 open Error_codes
 open Typecheck
 open File_info
+open Pirc
+open Intermediate_codegen
+open String_of_pirc
 
 let opens_hashmap : (string, unit) Hashtbl.t = Hashtbl.create 16
 let opens_stack : string list list ref = ref [ [] ]
@@ -390,6 +393,10 @@ and process_file ?(dir : string option) (filename : string) (is_main : bool) :
     ( String.concat "\n" (List.map show_topleveldef_a ast),
       ast |> codegen_program header_name is_main )
   in
+  let pirc = ircg_program ast in
+  List.map show_intermediate_toplevel pirc
+  |> String.concat "\n" |> Printf.printf "%s\n";
+  Printf.printf "%s\n" (string_of_pirc pirc);
 
   (* Utils.say_here "TYPECHECK IMPORTS:";
   List.iter
