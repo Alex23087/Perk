@@ -369,7 +369,7 @@ and process_file ?(dir : string option) (filename : string) (is_main : bool) :
   let pirc = ircg_program ast in
   List.map show_intermediate_toplevel pirc
   |> String.concat "\n" |> Printf.printf "%s\n";
-  let out = "#include \"perklang.h\"\n" ^ string_of_pirc pirc in
+  let out = string_of_pirc pirc in
   Printf.printf "%s\n" out;
   let out =
     (String.concat "\n" (List.map show_intermediate_toplevel pirc), ("", out))

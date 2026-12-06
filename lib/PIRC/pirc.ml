@@ -42,6 +42,10 @@ and intermediate_type =
       arguments : intermediate_type list;
       retype : intermediate_type;
     }
+  | IRLambdatype of {
+      arguments : intermediate_type list;
+      retype : intermediate_type;
+    }
   | IRPointertype of intermediate_type
   | IRStructtype of string * intermediate_definition list
   | IRVararg
@@ -70,6 +74,10 @@ and intermediate_expression =
     }
   | IRClosure of string
   | IRApply of {
+      closure_expr : intermediate_expression;
+      params : intermediate_expression list;
+    }
+  | IRApplyLambda of {
       closure_expr : intermediate_expression;
       params : intermediate_expression list;
     }

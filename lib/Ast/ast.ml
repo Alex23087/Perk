@@ -147,6 +147,8 @@ and expr_t =
   | Var of perkident
   | PolymorphicVar of perkident * perktype
   | Apply of expr_a * expr_a list * perktype option
+      (** The optional type is used to distinguish function calls from lambda
+          calls *)
   | Binop of binop * expr_a * expr_a
   | PreUnop of preunop * expr_a * perktype option
   | Lambda of
@@ -201,7 +203,7 @@ and match_case_t =
   | CompoundCase of perkident * match_case_a list
 [@@deriving show, eq]
 
-and struct_attr = 
+and struct_attr =
   | Packed
   | Aligned of int
 
@@ -217,7 +219,7 @@ and topleveldef_t =
   | PolymorphicFundef of perkfundef * funkind * perktype
   | Archetype of perkident * declorfun_a list
   | Model of perkident * perkident list * deforfun_a list
-  | Struct of perkident * perkdef list * (struct_attr list)
+  | Struct of perkident * perkdef list * struct_attr list
   | ADT of perkident * (perkident * perktype list) list * perktype option
       (** name, params, type param *)
   | TLSkip
@@ -276,7 +278,7 @@ let rec show_perktype (typ : perktype) : string =
   | Structtype (name, _) -> name
   | AlgebraicType (name, _, None) -> name
   | AlgebraicType (name, _, Some t) ->
-    (* TODO: cleanse name of _perk_polym_ *)
+      (* TODO: cleanse name of _perk_polym_ *)
       Printf.sprintf "%s<%s>" name (show_perktype t)
   | PolyADTPlaceholder (name, t) ->
       Printf.sprintf "%s<%s>(unresolved)" name (show_perktype t)

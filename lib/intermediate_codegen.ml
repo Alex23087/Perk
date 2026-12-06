@@ -23,6 +23,9 @@ let withaux (aux : intermediate_command list) (e : intermediate_expression) =
 let noaux = withaux []
 
 let rec ircg_program (ast : topleveldef_a list) : intermediate_toplevel list =
+  Pirc_typegen.generate_types ()
+  |> List.iter (fun (tr : Pirc_typegen.type_record) ->
+      Pirc_typegen.show_type_record tr |> Printf.printf "%s\n");
   List.map ircg_topleveldef ast
 
 and ircg_topleveldef (tldf : topleveldef_a) : intermediate_toplevel =
@@ -70,7 +73,7 @@ and ircg_type (t : perktype) : intermediate_type =
           if is_integral t then IRInt (get_type_length t)
           else failwith "unknown modulus")
   | Lambdatype (args, return, _freevars) ->
-      IRFuntype
+      IRLambdatype
         {
           (***)
           arguments = List.map ircg_type args;
@@ -120,15 +123,26 @@ and ircg_expression (e : expr_a) : expression_and_aux =
   (*
   | PolymorphicVar of perkident * perktype
   *)
-  | Apply (functional, params, _typ) ->
+  | Apply (functional, params, typ) -> (
       let functional_aux = ircg_expression functional in
       let param_aux = ircg_expr_list params in
-      IRApply
-        {
-          closure_expr = functional_aux.expression;
-          params = param_aux.expressions;
-        }
-      |> withaux (functional_aux.aux @ param_aux.aux)
+
+      (* If the type parameter in Apply is Some, this is a lambda call, which is treated differently for compilation *)
+      match typ with
+      | None ->
+          IRApply
+            {
+              closure_expr = functional_aux.expression;
+              params = param_aux.expressions;
+            }
+          |> withaux (functional_aux.aux @ param_aux.aux)
+      | Some _ ->
+          IRApplyLambda
+            {
+              closure_expr = functional_aux.expression;
+              params = param_aux.expressions;
+            }
+          |> withaux (functional_aux.aux @ param_aux.aux))
   | Binop (binop, lhs, rhs) ->
       let ace_aux1 = ircg_expression lhs in
       let ace_aux2 = ircg_expression rhs in

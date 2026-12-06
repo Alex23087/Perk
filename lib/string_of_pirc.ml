@@ -52,6 +52,7 @@ and string_of_pirctype (typ : intermediate_type) : string =
   | Vararg
   | Infer
   *)
+  | IRLambdatype _ -> "__perk_closure*"
   | _ -> "<unstringifiable type " ^ show_intermediate_type typ ^ ">"
 
 and string_of_vardesc_list (vardescs : intermediate_vardesc list) : string =
@@ -134,8 +135,8 @@ and string_of_pircexp (expr : intermediate_expression) : string =
       op : preunop;
       exp : intermediate_expression;
     }
-  | IRClosure of string
-  *)
+    *)
+  | IRClosure name -> name
   | IRApply
       {
         closure_expr : intermediate_expression;
@@ -144,6 +145,17 @@ and string_of_pircexp (expr : intermediate_expression) : string =
       Printf.sprintf "%s(%s)"
         (string_of_pircexp closure_expr)
         (string_of_pircparams params)
+  | IRApplyLambda
+      {
+        closure_expr : intermediate_expression;
+        params : intermediate_expression list;
+      } ->
+      let closure_str = string_of_pircexp closure_expr in
+      let param_str = string_of_pircparams params in
+      let param_str =
+        if String.length param_str > 0 then ", " ^ param_str else ""
+      in
+      Printf.sprintf "%s->func(%s->env%s)" closure_str closure_str param_str
   | _ ->
       "<unstringifiable expression " ^ show_intermediate_expression expr ^ " >"
 
@@ -153,4 +165,6 @@ and string_of_pircparams (params : intermediate_expression list) : string =
   String.concat ", " (List.map string_of_pircexp params)
 
 and envtype_of_pirctype (vardescs : intermediate_vardesc list) : string =
-  "__pork_closure"
+  Printf.sprintf "<unstringifiable type env(%s)>"
+    (String.concat ", "
+       (List.map (Fun.compose show_intermediate_type (fun v -> v.typ)) vardescs))

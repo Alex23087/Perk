@@ -19,4 +19,3 @@ __perk_closure* alloclabmd(int size, void *labmda, void *env)
     return ptr;
 }
 
-#define CALL_LAMBDA(l, ...) (l->func(l->env, (__VA_ARGS__)))
