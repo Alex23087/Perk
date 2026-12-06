@@ -332,7 +332,8 @@ let subst_ctor_name (id : perkident) (placeholder : perktype)
   let astr = "" in
   replace_if_end id pstr astr
 
-let print_polyadt_instances (instances : (string, (perktype * bool) list) Hashtbl.t) : unit =
+let print_polyadt_instances
+    (instances : (string, (perktype * bool) list) Hashtbl.t) : unit =
   if !verbose then (
     Printf.printf "PolyADT instances:\n";
     Hashtbl.iter
@@ -345,3 +346,11 @@ let print_polyadt_instances (instances : (string, (perktype * bool) list) Hashtb
           inst_list)
       instances;
     flush stdout)
+
+let fresh_var_counter = ref 0
+
+(** creates a new fresh variable __perk_s_n *)
+let fresh_var (s : string) : string =
+  let v = !fresh_var_counter in
+  fresh_var_counter := v + 1;
+  Printf.sprintf "__perk_%s_%d" s v

@@ -9,16 +9,8 @@ open Polymorphism
 
 exception TypeError of string
 
-let fresh_var_counter = ref 0
-
 let polymorphic_fundef_definitions : (topleveldef_t, string) Hashtbl.t =
   Hashtbl.create 10
-
-(** creates a new fresh variable __perk_s_n *)
-let fresh_var (s : string) : string =
-  let v = !fresh_var_counter in
-  fresh_var_counter := v + 1;
-  Printf.sprintf "__perk_%s_%d" s v
 
 (** hashtable of archetypes*)
 let archetype_hashtable : (string, (string, perktype) Hashtbl.t) Hashtbl.t =
@@ -684,7 +676,7 @@ and codegen_topleveldef (tldf : topleveldef_a) : string =
                   (try Hashtbl.find constructor_table (id, t)
                    with Not_found -> failwith "some shite wrong")
                   |> List.map (fun (c, azzo) ->
-                         (concrete_constructor_name c t, azzo))
+                      (concrete_constructor_name c t, azzo))
                 in
                 let adt_type =
                   ([], AlgebraicType (id, constructors, Some t), [])

@@ -38,12 +38,13 @@ and intermediate_type =
   | IRVoid
   | IRInt of int
   | IRBool
-  | Funtype of intermediate_type list * intermediate_type
-      (** types of args, return type *)
-  | Pointertype of intermediate_type
-  | Structtype of string * intermediate_definition list
-  | Vararg
-  | Infer
+  | IRFuntype of {
+      arguments : intermediate_type list;
+      retype : intermediate_type;
+    }
+  | IRPointertype of intermediate_type
+  | IRStructtype of string * intermediate_definition list
+  | IRVararg
 [@@deriving show, eq]
 
 (* reinoud the unbound modulus *)
@@ -63,10 +64,11 @@ and intermediate_expression =
       op : preunop;
       exp : intermediate_expression;
     }
-  | IRClosure of {
-      fun_name : string;
-      capture_list : string list;
+  | IRPostUnop of {
+      op : postunop;
+      exp : intermediate_expression;
     }
+  | IRClosure of string
   | IRApply of {
       closure_expr : intermediate_expression;
       params : intermediate_expression list;
@@ -103,6 +105,13 @@ and intermediate_command =
       exp : intermediate_expression;
     }
   | IRExpr of intermediate_expression
-  | IRSeq of intermediate_command * intermediate_command
-  | IRReturn of intermediate_expression option (* | IRSuperBowls 🇫🇯 *)
+  | IRSeq of intermediate_command list
+  | IRReturn of intermediate_expression option
+  | IRBreak
+  | IRContinue
+  | IRCreateClosure of {
+      variable_name : string;
+      fun_name : string; (* de name o' de generated functiony *)
+      capture_list : intermediate_vardesc list;
+    }
 [@@deriving show, eq]
