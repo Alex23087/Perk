@@ -8,6 +8,7 @@ open Pirc
 open Intermediate_codegen
 open String_of_pirc
 
+let perklang_lib = [%blob "perklang.h"]
 let opens_hashmap : (string, unit) Hashtbl.t = Hashtbl.create 16
 let opens_stack : string list list ref = ref [ [] ]
 
@@ -117,36 +118,6 @@ let ast_of_filename filename =
   close_in inchn;
   ast
 
-let singletonamble () =
-  if !Utils.static_compilation then ""
-  else
-    {|
-      #include <gc/gc.h>
-      #include <string.h>
-      #include <stdbool.h>
-      #ifndef LAMBDUMMY_PERK
-      #define LAMBDUMMY_PERK
-      typedef struct _lambdummy_type {
-          void *env;
-          void *func;
-      } __lambdummy_type;
-      static __lambdummy_type *__lambdummy;
-
-      __lambdummy_type *alloclabmd(int size, void *labmda, void *env)
-      {
-          __lambdummy_type *ptr = GC_malloc(sizeof(__lambdummy_type));
-          ptr->env = GC_malloc(size);
-          memcpy(ptr->env, env, size);
-          ptr->func = labmda;
-          return ptr;
-      }
-
-      #define CALL_LAMBDA0(l, t) (__lambdummy = (__lambdummy_type *)l, ((t)(__lambdummy->func))())
-      #define CALL_LAMBDA(l, t, ...) (__lambdummy = (__lambdummy_type *)l,       ((t)(__lambdummy->func))(__VA_ARGS__))
-
-      #endif
-    |}
-
 let error_out json_format error_class start_line start_col end_line end_col msg
     file code exn record_stack_trace =
   Parse_tags.remove_libs_expanded ();
@@ -221,7 +192,7 @@ let rec compile_program ?(dir : string option) ?(dry_run = false)
       output_string oc compiled_preamble;
       close_out oc;
       let oc = open_out lambdummy_h in
-      output_string oc (singletonamble ());
+      output_string oc perklang_lib;
       close_out oc)
   with
   | Syntax_error
@@ -393,10 +364,17 @@ and process_file ?(dir : string option) (filename : string) (is_main : bool) :
     ( String.concat "\n" (List.map show_topleveldef_a ast),
       ast |> codegen_program header_name is_main )
   in
+
+  (* SCAFFO! BARABARA! PEFFA LE HOSE VELOCE*)
   let pirc = ircg_program ast in
   List.map show_intermediate_toplevel pirc
   |> String.concat "\n" |> Printf.printf "%s\n";
-  Printf.printf "%s\n" (string_of_pirc pirc);
+  let out = "#include \"perklang.h\"\n" ^ string_of_pirc pirc in
+  Printf.printf "%s\n" out;
+  let out =
+    (String.concat "\n" (List.map show_intermediate_toplevel pirc), ("", out))
+  in
+  (* PEFFAVORE DESCAFFO! DEBARABARA! (DESCAFÉ) (THIS IS SO SAD, ALEXA PLAY) (DESCASITO) *)
 
   (* Utils.say_here "TYPECHECK IMPORTS:";
   List.iter
